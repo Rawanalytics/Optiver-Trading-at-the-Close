@@ -1,0 +1,67 @@
+"""Send the entry notebook (notebooks/03_kaggle_entry.ipynb) to Kaggle, submit it and read the score.
+
+The competition accepts entries only as Kaggle notebooks. Kaggle runs the notebook once on a small example
+(the run started by `push`), and again on its hidden test data once the notebook is submitted.
+
+Usage, from the project root:
+    python tools/kaggle_entry.py push                 # upload and run on the example data
+    python tools/kaggle_entry.py status
+    python tools/kaggle_entry.py submit <version> "<message>"
+    python tools/kaggle_entry.py scores               # the account's entries with their scores
+
+Needs the Kaggle command-line tool, logged in with `kaggle auth login`.
+"""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / "kaggle" / "entry"
+SLUG = "optiver-close-entry"
+COMPETITION = "optiver-trading-at-the-close"
+# The software environment of the competition's own demo notebook: its scoring module needs Python 3.10
+DOCKER_IMAGE = "gcr.io/kaggle-images/python@sha256:e81148ce8405a2047cf7db685a7f46009dfb9e5f4d417458d75b7ea6d4d37671"
+
+
+def kaggle(*args):
+    """Run the Kaggle command-line tool from this project's environment and return what it printed."""
+    result = subprocess.run([str(ROOT / ".venv" / "bin" / "kaggle"), *args], capture_output=True, text=True)
+    return (result.stdout + result.stderr).strip()
+
+
+def kernel_id():
+    """`<kaggle username>/<slug>` of the entry notebook on Kaggle."""
+    for line in kaggle("config", "view").splitlines():
+        if line.strip().startswith("- username:"):
+            return f"{line.split(':', 1)[1].strip()}/{SLUG}"
+    raise SystemExit("Not logged in to Kaggle: run `kaggle auth login` first.")
+
+
+def push():
+    """Upload the entry notebook as a private Kaggle notebook and start its run on the example data."""
+    WORK.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "notebooks" / "03_kaggle_entry.ipynb", WORK / "entry.ipynb")
+    settings = {
+        "id": kernel_id(), "title": "Optiver Close Entry", "code_file": "entry.ipynb", "language": "python",
+        "kernel_type": "notebook", "is_private": "true", "enable_gpu": "false", "enable_tpu": "false",
+        "enable_internet": "false", "dataset_sources": [], "competition_sources": [COMPETITION],
+        "kernel_sources": [], "model_sources": [], "docker_image": DOCKER_IMAGE,
+    }
+    (WORK / "kernel-metadata.json").write_text(json.dumps(settings, indent=2))
+    print(kaggle("kernels", "push", "-p", str(WORK)).splitlines()[0].split("  ")[0])
+
+
+if __name__ == "__main__":
+    command = sys.argv[1]
+    if command == "push":
+        push()
+    elif command == "status":
+        print(kaggle("kernels", "status", kernel_id()).split('"')[-2])
+    elif command == "submit":
+        print(kaggle("competitions", "submit", COMPETITION, "-k", kernel_id(), "-f", "submission.csv", "-v", sys.argv[2], "-m", sys.argv[3]))
+    elif command == "scores":
+        print(kaggle("competitions", "submissions", COMPETITION))
+    else:
+        raise SystemExit(__doc__)

@@ -1,0 +1,16 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Competition data and downloads (not redistributed; get them from Kaggle)
+data/
+
+# Generated Kaggle scripts and their settings (hold the account name)
+kaggle/
+
+# Working notes and files that editors leave behind
+notes/
+.DS_Store
+.Rhistory

@@ -1,0 +1,5 @@
+# The tools in tools/ run on your own machine and need only the Kaggle command-line tool.
+# The notebooks themselves run on Kaggle, in the software image named in tools/kaggle_run.py:
+# Python 3.10.12, pandas 2.0.3, numpy 1.23.5, lightgbm 3.3.2, scikit-learn 1.2.2.
+kaggle==2.2.5
+six==1.17.0
