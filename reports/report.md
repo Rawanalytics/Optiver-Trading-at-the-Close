@@ -153,7 +153,7 @@ The entry fits the same model on all 481 days, with the settings and the number 
 | Predicting zero | 5.6036 |
 | Gradient boosting (the entry) | 5.4868 |
 
-Lower is better. The entry's error is 2.08% below zero's, against 1.90% on days 440–480. So the gain we measured did not shrink on data we could not see.
+Lower is better. The entry's error is 2.08% below zero's, against 1.90% on days 440–480. So the gain we measured did not shrink on data we could not see. The scored notebook is public on Kaggle, with its output: https://www.kaggle.com/code/rawibaransy/optiver-close-entry
 
 The competition ended in March 2024, so the entry has no rank. For scale, the final leaderboard lists 3,225 teams with a score. The best score is 5.4030 and the median is 5.4955. 397 teams have exactly the score of predicting zero. 1,354 teams have a lower score than 5.4868 and one has the same score, so the entry would have placed 1,355th or 1,356th, at about the 42% mark. We fixed the model's settings in advance and did not tune them toward the leaderboard.
 
@@ -179,7 +179,7 @@ The competition ended in March 2024, so the entry has no rank. For scale, the fi
 
 ## 11. Record of Runs
 
-Everything ran on Kaggle on the evening of 2026-12-08 (Pacific time). This section lists the runs that looked at days 440–480 and the entries we submitted.
+Everything ran on Kaggle on the evening of 2026-12-08 (Pacific time), except version 4 of the entry, which ran a day later. This section lists the runs that looked at days 440–480 and the entries we submitted.
 
 **A first look at the file.** Before the notebooks existed, a short script printed a description of the file, including the mean absolute target of each of the three day ranges. The split was already fixed. So the score of predicting zero on days 440–480 was known before any model was fit.
 
@@ -194,15 +194,16 @@ Everything ran on Kaggle on the evening of 2026-12-08 (Pacific time). This secti
 
 Every number that the first run saved came out the same in the second run, to the last digit. The notebooks in the repository are the second run.
 
-**The Kaggle entries.** Before the model's entry we submitted one that predicts zero for every row, to confirm that late entries are scored. It gives the 5.6036 of Section 8. The model's entry has three versions. The code that builds the features is the same in all three, and the fit differs only by the two settings added in version 2. The entry notebook also had one quick check with 20 trees on Kaggle's example data, which we did not submit.
+**The Kaggle entries.** Before the model's entry we submitted one that predicts zero for every row, to confirm that late entries are scored. It gives the 5.6036 of Section 8. The model's entry has four versions. The code that builds the features is the same in all four, and the fit differs only by the two settings added in version 2. The entry notebook also had one quick check with 20 trees on Kaggle's example data, which we did not submit.
 
 | Version | What changed | Score |
 |---|---|---|
 | 1 | Built after run 1 | 5.4868 |
 | 2 | The two settings that make the fit repeatable | 5.4868 |
 | 3 | Text only: two text cells and one docstring sentence reworded | 5.4868 |
+| 4 | No change to the file. The notebook was made public | 5.4868 |
 
-`notebooks/03_kaggle_entry.ipynb` is the file submitted as version 3.
+`notebooks/03_kaggle_entry.ipynb` is the file submitted as versions 3 and 4.
 
 **Text edits after the runs.** After a fact-check of the write-up we reworded sentences in the text cells of the notebooks and one docstring sentence each in `src/evaluation.py`, `src/features.py` and `tools/build_entry.py`. No statement of code and no output changed. A second short script counted where the rows without a target are (Section 10).
 

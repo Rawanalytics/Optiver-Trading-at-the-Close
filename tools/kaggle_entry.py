@@ -4,7 +4,8 @@ The competition accepts entries only as Kaggle notebooks. Kaggle runs the notebo
 (the run started by `push`), and again on its hidden test data once the notebook is submitted.
 
 Usage, from the project root:
-    python tools/kaggle_entry.py push                 # upload and run on the example data
+    python tools/kaggle_entry.py push                 # upload and run on the example data (private notebook)
+    python tools/kaggle_entry.py push --public        # the same, as a notebook that everyone can see
     python tools/kaggle_entry.py status
     python tools/kaggle_entry.py submit <version> "<message>"
     python tools/kaggle_entry.py scores               # the account's entries with their scores
@@ -39,13 +40,15 @@ def kernel_id():
     raise SystemExit("Not logged in to Kaggle: run `kaggle auth login` first.")
 
 
-def push():
-    """Upload the entry notebook as a private Kaggle notebook and start its run on the example data."""
+def push(public=False):
+    """Upload the entry notebook to Kaggle and start its run on the example data. The notebook is private
+    unless `public` is set."""
     WORK.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "notebooks" / "03_kaggle_entry.ipynb", WORK / "entry.ipynb")
     settings = {
         "id": kernel_id(), "title": "Optiver Close Entry", "code_file": "entry.ipynb", "language": "python",
-        "kernel_type": "notebook", "is_private": "true", "enable_gpu": "false", "enable_tpu": "false",
+        "kernel_type": "notebook", "is_private": "false" if public else "true",
+        "enable_gpu": "false", "enable_tpu": "false",
         "enable_internet": "false", "dataset_sources": [], "competition_sources": [COMPETITION],
         "kernel_sources": [], "model_sources": [], "docker_image": DOCKER_IMAGE,
     }
@@ -56,7 +59,7 @@ def push():
 if __name__ == "__main__":
     command = sys.argv[1]
     if command == "push":
-        push()
+        push(public="--public" in sys.argv[2:])
     elif command == "status":
         print(kaggle("kernels", "status", kernel_id()).split('"')[-2])
     elif command == "submit":

@@ -7,7 +7,7 @@ __pycache__/
 # Competition data and downloads (not redistributed; get them from Kaggle)
 data/
 
-# Generated Kaggle scripts and their settings (hold the account name)
+# Generated Kaggle scripts and their settings
 kaggle/
 
 # Working notes and files that editors leave behind
