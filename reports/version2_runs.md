@@ -1,6 +1,6 @@
 # Version 2: Record of Runs
 
-Every run of version 2 on the competition's data, in order, including quick checks and failed runs. The rules are in `version2_rules.md`. The runs are on Kaggle's machines. Times are Pacific time.
+Every run of version 2 on the competition's data, in the order in which the runs started, including quick checks and failed runs. A row is written when its run has ended, so a long run can appear in the file after a shorter one that started later. The rules are in `version2_rules.md`. The runs are on Kaggle's machines. Times are Pacific time.
 
 - **A quick check** runs a notebook on 20 of the 200 stocks with a limit of 40 trees. It finds coding errors in minutes. Its numbers mean nothing and are not reported.
 - **A full run** uses all 200 stocks.
@@ -15,3 +15,4 @@ Every run of version 2 on the competition's data, in order, including quick chec
 | 4 | 2026-12-14 01:25 | 05 Feature Groups | Full run | 77.2 min. Two of the five groups passed the rule with version 1's settings: price gaps and the day so far. Together they passed too: walk-forward error 6.1206 against 6.1266 for the 42 features alone. |
 | 5 | 2026-12-14 05:04 | 06 Settings and Features Together, Seeds and Centering | Quick check | Ran through in 11.6 min. The limit was 200 trees, because the learning rate is 0.02. |
 | 6 | 2026-12-14 05:04 | 09 Kaggle Entry, Version 2 (stage 1) | Entry run, example days | Ran through in 17.7 min. The features and one fit of 1,674 trees on all 481 days took 16.8 min. On day 480 the features built one snapshot at a time equal the training features (largest difference 0). |
+| 8 | 2026-12-14 05:23 | 09 Kaggle Entry, Version 2 (stage 1) | Entry run, submitted | Kaggle's score on the hidden test data: 5.4845, against 5.4868 for version 1 and 5.6036 for predicting zero. The score came back about 30 minutes after the entry was submitted. |
