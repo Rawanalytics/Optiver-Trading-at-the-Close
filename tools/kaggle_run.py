@@ -13,6 +13,9 @@ Usage, from the project root:
 `smoke` is a quick check before a full run: the same notebooks on 20 of the 200 stocks and with a handful of
 trees, under a separate name on Kaggle. It finds coding errors in minutes; its numbers mean nothing.
 
+`--tag <name>` runs under a separate name on Kaggle (`optiver-close-research-<name>`), so that several runs
+can be on Kaggle at the same time. `status` and `fetch` take the same option, and `--smoke` for a quick check.
+
 Needs the Kaggle command-line tool, logged in with `kaggle auth login`. The folder `kaggle/` holds the
 generated script and its settings; it is not tracked in git.
 """
@@ -80,12 +83,17 @@ def username():
     raise SystemExit("Not logged in to Kaggle: run `kaggle auth login` first.")
 
 
-def kernel_id(smoke=False):
+def kernel_id(smoke=False, tag=""):
     """`<kaggle username>/<slug>` of the run on Kaggle."""
-    return f"{username()}/{SLUG}" + ("-smoke" if smoke else "")
+    return f"{username()}/{SLUG}" + (f"-{tag}" if tag else "") + ("-smoke" if smoke else "")
 
 
-def push(notebooks, smoke=False):
+def work_folder(smoke=False, tag=""):
+    """Local folder that holds the generated script and its settings for one run."""
+    return WORK.with_name(("smoke" if smoke else "research") + (f"-{tag}" if tag else ""))
+
+
+def push(notebooks, smoke=False, tag=""):
     """Pack `src/` and the notebooks into the runner script and start it on Kaggle."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
@@ -97,11 +105,12 @@ def push(notebooks, smoke=False):
                 for old, new in SMOKE_PATCHES:
                     text = text.replace(json.dumps(old)[1:-1], json.dumps(new)[1:-1])   # the notebook file is JSON text
             bundle.writestr(f"notebooks/{name}", text)
-    work = WORK.with_name("smoke") if smoke else WORK
+    work = work_folder(smoke, tag)
     work.mkdir(parents=True, exist_ok=True)
     (work / "run.py").write_text(RUNNER.format(notebooks=list(notebooks), bundle=base64.b64encode(buffer.getvalue()).decode()))
     settings = {
-        "id": kernel_id(smoke), "title": "Optiver Close Research" + (" Smoke" if smoke else ""), "code_file": "run.py", "language": "python",
+        "id": kernel_id(smoke, tag), "code_file": "run.py", "language": "python",
+        "title": "Optiver Close Research" + (" " + tag.replace("-", " ").title() if tag else "") + (" Smoke" if smoke else ""),
         "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_tpu": "false",
         "enable_internet": "false", "dataset_sources": [], "competition_sources": ["optiver-trading-at-the-close"],
         "kernel_sources": [], "model_sources": [], "docker_image": DOCKER_IMAGE,
@@ -110,29 +119,30 @@ def push(notebooks, smoke=False):
     print(kaggle("kernels", "push", "-p", str(work)).splitlines()[0].split("  ")[0])
 
 
-def status(smoke=False):
+def status(smoke=False, tag=""):
     """Print the state of the run on Kaggle (running, complete or error)."""
-    print(kaggle("kernels", "status", kernel_id(smoke)).split('"')[-2])
+    print(kaggle("kernels", "status", kernel_id(smoke, tag)).split('"')[-2])
 
 
-def fetch(folder, smoke=False):
+def fetch(folder, smoke=False, tag=""):
     """Download the run's output files (executed notebooks, metrics, log) into `folder`."""
     Path(folder).mkdir(parents=True, exist_ok=True)
-    kaggle("kernels", "output", kernel_id(smoke), "-p", str(folder))
+    kaggle("kernels", "output", kernel_id(smoke, tag), "-p", str(folder))
     print(sorted(p.name for p in Path(folder).iterdir()))
 
 
 if __name__ == "__main__":
     command, rest = sys.argv[1], sys.argv[2:]
     smoke = "--smoke" in rest
-    rest = [argument for argument in rest if argument != "--smoke"]
+    tag = rest[rest.index("--tag") + 1] if "--tag" in rest else ""
+    rest = [argument for argument in rest if argument not in ("--smoke", "--tag", tag)]
     if command == "push":
-        push(rest)
+        push(rest, tag=tag)
     elif command == "smoke":
-        push(rest, smoke=True)
+        push(rest, smoke=True, tag=tag)
     elif command == "status":
-        status(smoke)
+        status(smoke, tag)
     elif command == "fetch":
-        fetch(rest[0], smoke)
+        fetch(rest[0], smoke, tag)
     else:
         raise SystemExit(__doc__)
