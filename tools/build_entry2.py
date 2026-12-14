@@ -295,11 +295,16 @@ iter_test = env.iter_test()
 
 def with_targets(rows, revealed):
     """The rows of a test day that has ended, with the targets the API reveals a day later. Rows without a
-    target are left out, and the rows are put in the order of the training file (by second, then by stock)."""
-    targets = revealed.set_index([revealed["stock_id"].astype(int), revealed["seconds_in_bucket"].astype(int)])["revealed_target"]
+    target are left out, and the rows are put in the order of the training file (by second, then by stock).
+    The API's rows do not have every column of the training file (`time_id` is missing). No feature uses
+    such a column, so the new rows go without it. The API's frames also come with their own column types,
+    so the result is given the types of the training file."""
+    targets = revealed.set_index([revealed["stock_id"].astype(int), revealed["seconds_in_bucket"].astype(int)])["revealed_target"].astype("float64")
     targets = targets[~targets.index.duplicated()]
-    rows = rows.assign(target=targets.reindex(pd.MultiIndex.from_arrays([rows["stock_id"], rows["seconds_in_bucket"]])).to_numpy())
-    return rows[rows["target"].notna()].sort_values(["seconds_in_bucket", "stock_id"])[train.columns]
+    rows = rows.assign(target=targets.reindex(pd.MultiIndex.from_arrays([rows["stock_id"].astype(int), rows["seconds_in_bucket"].astype(int)])).to_numpy())
+    columns = [column for column in train.columns if column in rows.columns]
+    rows = rows[rows["target"].notna()].sort_values(["seconds_in_bucket", "stock_id"])[columns]
+    return rows.astype({column: train[column].dtype for column in columns})
 
 def time_for_a_fit():
     """A refit starts only if the time used so far plus one and a half times the last fit leaves an hour of
@@ -315,6 +320,9 @@ for test, revealed_targets, sample_prediction in iter_test:
     if REHEARSAL and (day != today or len(cache) == 1):     # what the API hands over at the first two snapshots of a day
         print(f"day {day}, snapshot {1 if day != today else 2}: revealed_targets has {len(revealed_targets):,} rows, "
               f"{int(revealed_targets['revealed_target'].notna().sum()):,} of them with a target | columns {list(revealed_targets.columns)}")
+        if snapshots == 0:                # once: the columns of the other two frames, and the column types the API uses
+            print(f"columns of test: {list(test.columns)} | columns of sample_prediction: {list(sample_prediction.columns)}")
+            print(f"types of test: {dict(test.dtypes.astype(str))} | types of revealed_targets: {dict(revealed_targets.dtypes.astype(str))}")
     if day != today:                      # new day: yesterday's rows are kept only until their targets arrive
         if refitting and cache:
             ended[today] = pd.concat(cache, ignore_index=True)
@@ -359,28 +367,35 @@ print(f"{snapshots} snapshots predicted in {(time.time() - started) / 60:.1f} mi
         md("rehearsal-explainer", """
 ## 5. Rehearsal of the Refitting Code
 
-Kaggle returns only a score for the hidden test data, so a mistake in the refitting code would not show there. This part is a dry run for it. With `REHEARSAL = True` in the first cell, the last three training days are held back from the fit, the model has 100 trees, and it is fit again after each new day. The three example days of the API are those same three days, so the loop above meets them as new days: it receives their targets, joins them to the rows it kept, and fits again twice. The cell below then fits the same model in one batch, straight from the training file, and compares the two sets of predictions for the last day. The entry is submitted with `REHEARSAL = False`, and then this cell does nothing.
+Kaggle returns only a score for the hidden test data, so a mistake in the refitting code would not show there. This part is a dry run for it. With `REHEARSAL = True` in the first cell, the last three training days are held back from the fit, the model has 100 trees, and it is fit again after each new day. The three example days of the API are those same three days, so the loop above meets them as new days: it receives their targets, joins them to the rows it kept, and fits again twice. The cell below makes two checks.
+
+- **The rows the loop added** must be the rows of the training file, in the same order and with the same numbers. The API delivers prices and targets in single precision, so the numbers agree to about seven digits and not to the last one.
+- **The loop's predictions for the last day** must be the predictions of the model fit on those rows. The cell fits the model again in one batch on the rows the loop ended with, predicts the last day in one batch, and compares.
+
+The second check does not use a fit from the training file itself. Prices rounded to single precision are enough to change which splits the trees choose, so that fit is a different model in its details. The entry is submitted with `REHEARSAL = False`, and then this cell does nothing.
 """),
         code("rehearsal-code", r'''
 if REHEARSAL:
     print(f"fits after the first: {len(refits)}, at the first snapshot of days {refits} | minutes per fit: {[round(minutes, 2) for minutes in FIT_MINUTES]}")
 
-    # The targets that arrived through the API against the training file
+    # 1. The rows the loop added against the training file: the same rows in the same order (by second, then by stock)
     full = pd.read_csv(f"{DATA}/train.csv")
     last = int(full["date_id"].max())
-    joined = train[train["date_id"] > last - 3].set_index("row_id")["target"]
-    on_file = full.set_index("row_id")["target"].reindex(joined.index)
-    print(f"targets joined from the API: {len(joined):,} rows of days {sorted(train.loc[train['date_id'] > last - 3, 'date_id'].unique())} | "
-          f"largest difference from the training file: {(joined - on_file).abs().max():.2e}")
+    new = train[train["date_id"] > last - 3].set_index("row_id")
+    on_file = full[full["target"].notna() & full["date_id"].between(last - 2, last - 1)].sort_values(["date_id", "seconds_in_bucket", "stock_id"]).set_index("row_id")
+    assert list(new.index) == list(on_file.index)
 
-    # The same model in one batch: the training file up to three days before its end, then the two days that
-    # arrived through the API, in the order the loop puts them (by second, then by stock)
-    known = full[full["target"].notna()]
-    parts = [known[known["date_id"] <= last - 3]] + [known[known["date_id"] == d].sort_values(["seconds_in_bucket", "stock_id"]) for d in (last - 2, last - 1)]
-    batch_models, _ = fit(pd.concat(parts, ignore_index=True))
+    # The same numbers, up to single precision: the targets in basis points, the other columns as a share of the value on file
+    target_difference = (new["target"] - on_file["target"]).abs().max()
+    others = [column for column in new.columns if column != "target" and pd.api.types.is_numeric_dtype(new[column])]
+    relative = ((new[others] - on_file[others]).abs() / on_file[others].abs().clip(lower=1e-12)).max()
+    print(f"rows added by the loop: {len(new):,}, of days {sorted(new['date_id'].unique())}, the rows of the training file in the same order | "
+          f"largest difference in the targets {target_difference:.2e} | in the other {len(others)} columns {relative.max():.2e} of the value on file ({relative.idxmax()})")
+    assert target_difference < 1e-4 and relative.max() < 1e-6
 
-    # Predict every row of the last day with it, as the loop did one snapshot at a time
-    served = full[full["date_id"] == last].reset_index(drop=True)
+    # 2. The same model in one batch: fit on the rows the loop ended with, predicting the last day as the API delivered it
+    batch_models, _ = fit(train)
+    served = pd.concat(cache, ignore_index=True)
     live = features_for(served)
     batch = pd.Series(np.mean([model.predict(live) for model in batch_models], axis=0), index=served.index)
     if CENTER:
