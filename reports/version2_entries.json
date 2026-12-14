@@ -13,5 +13,20 @@
   "kaggle notebook version": 1,
   "submitted": "2026-12-14 05:23 Pacific time",
   "kaggle score": 5.4845
+ },
+ "stage 2": {
+  "settings": {
+   "learning_rate": 0.02
+  },
+  "groups": [
+   "price gaps",
+   "the day so far"
+  ],
+  "trees": 1615,
+  "seeds": [
+   0
+  ],
+  "center": false,
+  "notebook": "09"
  }
 }
