@@ -1,4 +1,4 @@
-"""Send the entry notebook (notebooks/03_kaggle_entry.ipynb) to Kaggle, submit it and read the score.
+"""Send an entry notebook to Kaggle, submit it and read the score.
 
 The competition accepts entries only as Kaggle notebooks. Kaggle runs the notebook once on a small example
 (the run started by `push`), and again on its hidden test data once the notebook is submitted.
@@ -10,6 +10,10 @@ Usage, from the project root:
     python tools/kaggle_entry.py submit <version> "<message>"
     python tools/kaggle_entry.py scores               # the account's entries with their scores
 
+Without an option the entry is version 1's (notebooks/03_kaggle_entry.ipynb). With `--version2` every command
+works on the entry of version 2 instead (notebooks/*_kaggle_entry_version_2.ipynb), which is a separate
+notebook on Kaggle.
+
 Needs the Kaggle command-line tool, logged in with `kaggle auth login`.
 """
 import json
@@ -19,8 +23,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / "kaggle" / "entry"
-SLUG = "optiver-close-entry"
+VERSION2 = "--version2" in sys.argv
+if VERSION2:
+    sys.argv.remove("--version2")
+# (folder for the generated files, name on Kaggle, title on Kaggle, notebook in notebooks/)
+WORK, SLUG, TITLE, NOTEBOOK = ((ROOT / "kaggle" / "entry2", "optiver-close-entry-version-2", "Optiver Close Entry Version 2", "*_kaggle_entry_version_2.ipynb")
+                               if VERSION2 else
+                               (ROOT / "kaggle" / "entry", "optiver-close-entry", "Optiver Close Entry", "03_kaggle_entry.ipynb"))
 COMPETITION = "optiver-trading-at-the-close"
 # The software environment of the competition's own demo notebook: its scoring module needs Python 3.10
 DOCKER_IMAGE = "gcr.io/kaggle-images/python@sha256:e81148ce8405a2047cf7db685a7f46009dfb9e5f4d417458d75b7ea6d4d37671"
@@ -44,9 +53,10 @@ def push(public=False):
     """Upload the entry notebook to Kaggle and start its run on the example data. The notebook is private
     unless `public` is set."""
     WORK.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / "notebooks" / "03_kaggle_entry.ipynb", WORK / "entry.ipynb")
+    (notebook,) = (ROOT / "notebooks").glob(NOTEBOOK)        # exactly one file has this name
+    shutil.copyfile(notebook, WORK / "entry.ipynb")
     settings = {
-        "id": kernel_id(), "title": "Optiver Close Entry", "code_file": "entry.ipynb", "language": "python",
+        "id": kernel_id(), "title": TITLE, "code_file": "entry.ipynb", "language": "python",
         "kernel_type": "notebook", "is_private": "false" if public else "true",
         "enable_gpu": "false", "enable_tpu": "false",
         "enable_internet": "false", "dataset_sources": [], "competition_sources": [COMPETITION],

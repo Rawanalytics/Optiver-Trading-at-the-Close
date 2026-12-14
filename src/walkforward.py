@@ -99,14 +99,15 @@ def walk_forward(X, y, day, params, columns, max_trees=None, patience=None, tree
 
 
 def score_prediction(prediction, y, day, folds=FOLDS):
-    """Fold errors and daily errors of out-of-fold predictions (rows outside the folds are ignored)."""
+    """Fold errors and daily errors of out-of-fold predictions (rows outside the folds are ignored), and the
+    number of rows scored."""
     inside = day.between(folds[0][0], folds[-1][1]) & prediction.notna() & y.notna()
     error = (y[inside] - prediction[inside]).abs()
     fold_of = pd.Series(0, index=error.index)
     for number, (first, last) in enumerate(folds, start=1):
         fold_of[day[inside].between(first, last)] = number
     return {"fold_mae": error.groupby(fold_of).mean(), "day_mae": error.groupby(day[inside]).mean(),
-            "prediction": prediction[inside]}
+            "prediction": prediction[inside], "rows": int(inside.sum())}
 
 
 def judge(candidate, current):
@@ -114,6 +115,7 @@ def judge(candidate, current):
     is lower in at least `MIN_FOLDS` of the folds, and it is lower on at least `MIN_DAY_SHARE` of the
     validation days. Both arguments are results of `walk_forward` or `score_prediction`. Returns the three
     measures and `passed`, which is True when all three conditions hold."""
+    assert candidate["rows"] == current["rows"], "the two models were not scored on the same rows"
     gain = float(current["fold_mae"].mean() - candidate["fold_mae"].mean())
     folds_better = int((candidate["fold_mae"] < current["fold_mae"]).sum())
     days_better = float((candidate["day_mae"] < current["day_mae"]).mean())
