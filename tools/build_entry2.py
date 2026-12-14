@@ -3,7 +3,8 @@
 A Kaggle entry is one notebook, and we keep it self-contained: the project's modules in `src/` are copied into
 it word for word (the notebook writes them to files and imports them). What an entry uses is read from
 `reports/version2_entries.json`, which holds one record per entry: the settings changed from version 1, the
-feature groups, the number of trees, the seeds, and whether the predictions are centered.
+feature groups, the number of trees, the seeds, whether the predictions are centered, and after how many new
+days of test data the model is fit again ("refit every"; left out or 0 when it is fit once).
 
 Usage, from the project root:  python tools/build_entry2.py "<name of the entry>" <notebook number>
 """
@@ -22,6 +23,7 @@ PARAMS = dict(objective="regression_l1", learning_rate=0.1, num_leaves=127, min_
               num_threads=4, seed=0, deterministic=True, force_row_wise=True, verbosity=-1)
 assert set(entry["settings"]) <= set(PARAMS)
 params = {**PARAMS, **entry["settings"]}
+refit = int(entry.get("refit every", 0))          # days of test data between two fits; 0: the model is fit once
 
 
 def to_lines(text):
@@ -58,6 +60,9 @@ def described():
         lines.append(f"- **Seeds:** the average of {len(entry['seeds'])} fits that differ only in their random seed.")
     if entry["center"]:
         lines.append("- **Centering:** at each snapshot the index-weighted average of the predictions is subtracted.")
+    if refit:
+        lines.append(f"- **Refitting:** after every {refit} new days of test data the model is fit again on all days seen so far, "
+                     "with the same settings, features and number of trees.")
     return "\n".join(lines)
 
 
@@ -204,6 +209,192 @@ md("result", """
 The score Kaggle returned for this notebook is reported in the README and in `reports/report.md`, next to version 1's.
 """),
 ]
+
+# ---------------------------------------------------------------------------------------------------------
+# An entry that fits its model again as test days arrive: the cells that differ, and a rehearsal at the end
+# ---------------------------------------------------------------------------------------------------------
+if refit:
+    by_id = {cell["id"]: cell for cell in cells}
+
+    def retext(cell_id, old, new):
+        """Swap one piece of a cell's text."""
+        text = "".join(by_id[cell_id]["source"])
+        assert text.count(old) == 1, (cell_id, old)
+        by_id[cell_id]["source"] = to_lines(text.replace(old, new))
+
+    retext("intro", "**Sample:** all 481 training days to fit the model; Kaggle's hidden test data, which comes after day 480, to score it.",
+           "**Sample:** all 481 training days to fit the model, then the days of the test data as their targets arrive; "
+           "Kaggle's hidden test data, which comes after day 480, to score it.")
+    retext("intro", "gives the same numbers as building them for the whole file.",
+           "gives the same numbers as building them for the whole file. Part 4 also fits the model again as new days arrive, "
+           "and Part 5 is a rehearsal of that code.")
+    retext("setup", f"CENTER = {bool(entry['center'])!r}", f'''CENTER = {bool(entry['center'])!r}
+
+# Refitting: the model is fit again after this many new days of test data. Kaggle stops a notebook after 9 hours
+REFIT_EVERY = {refit}
+LIMIT_MINUTES = 9 * 60
+STARTED = time.time()
+
+# True: a dry run of the refitting code on the three example days (Part 5). The entry is submitted with False
+REHEARSAL = False
+if REHEARSAL:
+    REFIT_EVERY, TREES = 1, 100''')
+    retext("fit-explainer", "because the test that counts now is Kaggle's.",
+           "because the test that counts now is Kaggle's. The weights stay fixed afterwards. The fit is a function, "
+           "because Part 4 calls it again when new days have arrived.")
+    by_id["fit-code"]["source"] = to_lines(r'''
+# The whole training file, without the rows that have no target
+train = pd.read_csv(f"{DATA}/train.csv")
+train = train[train["target"].notna()].reset_index(drop=True)
+if REHEARSAL:                             # the last three days are held back: they arrive through the API, as new days do
+    train = train[train["date_id"] <= train["date_id"].max() - 3].reset_index(drop=True)
+
+# The index weights, from all training days. Only the feature groups and the centering use them
+WEIGHTS = None
+if GROUPS or CENTER:
+    WEIGHTS, check = f2.estimate_index_weights(train)
+    print(f"index weights: R-squared {check['r_squared']:.4f}, {int((WEIGHTS > 0).sum())} stocks with a weight above zero")
+
+def features_for(rows):
+    """The model's columns for `rows`: the 42 features of version 1 and the groups added in version 2."""
+    base = ft.make_features(rows)
+    if not GROUPS:
+        return base[COLUMNS]
+    return pd.concat([base, f2.make_more_features(rows, base, WEIGHTS)], axis=1)[COLUMNS]
+
+def fit(rows):
+    """One fit per seed on `rows`, with the fixed number of trees. Returns the models and the features of `rows`."""
+    X = features_for(rows)
+    data = lgb.Dataset(X, rows["target"], categorical_feature=CATEGORICAL or "auto", params=dict(PARAMS))
+    fitted = []
+    for seed in SEEDS:
+        booster = wf.grow({**PARAMS, "seed": seed}, data, TREES)
+        fitted.append(lgb.Booster(model_str=booster.model_to_string()))   # a copy that only predicts: frees the fit's memory
+    return fitted, X
+
+# Features for every row, then one fit per seed
+started = time.time()
+models, X = fit(train)
+FIT_MINUTES = [(time.time() - started) / 60]          # how long each fit took: a refit is planned with the last one
+print(f"{len(train):,} rows, {X.shape[1]} features, {TREES} trees, {len(models)} fit(s) | features and fits in {FIT_MINUTES[0]:.1f} min")
+''')
+    by_id["predict-explainer"]["source"] = to_lines(f'''
+## 4. Predict Through the Competition's API, and Fit Again as Days Arrive
+
+The API hands over the rows of one snapshot (`test`) and a frame to fill in (`sample_prediction`). The loop keeps the rows of the current day, builds the features from them, predicts the rows of the current snapshot and hands the predictions back. A new day starts with an empty store, so nothing carries over from one day to the next, as in training.
+
+**Refitting.** With the first snapshot of a day the API also hands over the true targets of the day before (`revealed_targets`). The loop keeps the rows of each test day that has ended and joins them with their targets when these arrive. After every {refit} new days the model is fit again on all days seen so far, the training days and the new ones, with the same settings, features and number of trees. The research did the same in its walk-forward folds (notebook 07).
+
+Two safeguards keep a refit from losing the entry. Kaggle stops a notebook after 9 hours, so a refit starts only if the time used so far plus one and a half times the last fit leaves an hour to spare. And if anything fails while a refit is prepared, the loop goes on with the last model.
+''')
+    by_id["predict-code"]["source"] = to_lines(r'''
+# The competition's module: it serves the test data one snapshot at a time and collects the predictions
+import optiver2023
+env = optiver2023.make_env()
+iter_test = env.iter_test()
+
+def with_targets(rows, revealed):
+    """The rows of a test day that has ended, with the targets the API reveals a day later. Rows without a
+    target are left out, and the rows are put in the order of the training file (by second, then by stock)."""
+    targets = revealed.set_index([revealed["stock_id"].astype(int), revealed["seconds_in_bucket"].astype(int)])["revealed_target"]
+    targets = targets[~targets.index.duplicated()]
+    rows = rows.assign(target=targets.reindex(pd.MultiIndex.from_arrays([rows["stock_id"], rows["seconds_in_bucket"]])).to_numpy())
+    return rows[rows["target"].notna()].sort_values(["seconds_in_bucket", "stock_id"])[train.columns]
+
+def time_for_a_fit():
+    """A refit starts only if the time used so far plus one and a half times the last fit leaves an hour of
+    Kaggle's limit to spare."""
+    return (time.time() - STARTED) / 60 + 1.5 * FIT_MINUTES[-1] <= LIMIT_MINUTES - 60
+
+cache, today, snapshots, started = [], None, 0, time.time()
+ended, arrived = {}, []                   # test days that have ended: their rows, and the days whose targets have arrived
+known_until = int(train["date_id"].max())     # the last day whose targets are in `train` or in `arrived`
+refitting, refits = REFIT_EVERY > 0, []
+for test, revealed_targets, sample_prediction in iter_test:
+    day = int(test["date_id"].iloc[0])
+    if REHEARSAL and (day != today or len(cache) == 1):     # what the API hands over at the first two snapshots of a day
+        print(f"day {day}, snapshot {1 if day != today else 2}: revealed_targets has {len(revealed_targets):,} rows, "
+              f"{int(revealed_targets['revealed_target'].notna().sum()):,} of them with a target | columns {list(revealed_targets.columns)}")
+    if day != today:                      # new day: yesterday's rows are kept only until their targets arrive
+        if refitting and cache:
+            ended[today] = pd.concat(cache, ignore_index=True)
+        cache, today = [], day
+        if refitting:
+            try:
+                revealed = revealed_targets[revealed_targets["revealed_target"].notna()]
+                if len(revealed):
+                    was = int(revealed["revealed_date_id"].iloc[0])
+                    rows = ended.pop(was, None)
+                    if rows is not None and was > known_until:      # a new day (the example days repeat training days)
+                        arrived.append(with_targets(rows, revealed))
+                        known_until = was
+                if len(arrived) >= REFIT_EVERY:
+                    if time_for_a_fit():
+                        fit_started = time.time()
+                        train = pd.concat([train] + arrived, ignore_index=True)
+                        arrived = []
+                        models, _ = fit(train)
+                        FIT_MINUTES.append((time.time() - fit_started) / 60)
+                        refits.append(day)
+                        print(f"day {day}: fit again on {len(train):,} rows, up to day {known_until}, in {FIT_MINUTES[-1]:.1f} min", flush=True)
+                    else:
+                        refitting = False     # no time for another fit: the last model predicts the rest
+                        print(f"day {day}: no time for another fit; the last model predicts the rest", flush=True)
+            except Exception as error:        # a problem in the refitting must not lose the entry
+                refitting = False
+                print(f"day {day}: refitting stopped ({error!r}); the last model predicts the rest", flush=True)
+    cache.append(test)
+    so_far = pd.concat(cache, ignore_index=True)
+    live = features_for(so_far).iloc[-len(test):]                # the current snapshot is the last block of rows
+    predicted = pd.Series(np.mean([model.predict(live) for model in models], axis=0), index=live.index)
+    if CENTER:                            # subtract the index-weighted average of the snapshot's predictions
+        predicted = f2.center(predicted, so_far, WEIGHTS)
+    predicted.index = test["row_id"].to_numpy()
+    sample_prediction["target"] = sample_prediction["row_id"].map(predicted).fillna(0.0).to_numpy()   # matched by row id
+    env.predict(sample_prediction)
+    snapshots += 1
+print(f"{snapshots} snapshots predicted in {(time.time() - started) / 60:.1f} min | fits after the first: {len(refits)}")
+''')
+    rehearsal = [
+        md("rehearsal-explainer", """
+## 5. Rehearsal of the Refitting Code
+
+Kaggle returns only a score for the hidden test data, so a mistake in the refitting code would not show there. This part is a dry run for it. With `REHEARSAL = True` in the first cell, the last three training days are held back from the fit, the model has 100 trees, and it is fit again after each new day. The three example days of the API are those same three days, so the loop above meets them as new days: it receives their targets, joins them to the rows it kept, and fits again twice. The cell below then fits the same model in one batch, straight from the training file, and compares the two sets of predictions for the last day. The entry is submitted with `REHEARSAL = False`, and then this cell does nothing.
+"""),
+        code("rehearsal-code", r'''
+if REHEARSAL:
+    print(f"fits after the first: {len(refits)}, at the first snapshot of days {refits} | minutes per fit: {[round(minutes, 2) for minutes in FIT_MINUTES]}")
+
+    # The targets that arrived through the API against the training file
+    full = pd.read_csv(f"{DATA}/train.csv")
+    last = int(full["date_id"].max())
+    joined = train[train["date_id"] > last - 3].set_index("row_id")["target"]
+    on_file = full.set_index("row_id")["target"].reindex(joined.index)
+    print(f"targets joined from the API: {len(joined):,} rows of days {sorted(train.loc[train['date_id'] > last - 3, 'date_id'].unique())} | "
+          f"largest difference from the training file: {(joined - on_file).abs().max():.2e}")
+
+    # The same model in one batch: the training file up to three days before its end, then the two days that
+    # arrived through the API, in the order the loop puts them (by second, then by stock)
+    known = full[full["target"].notna()]
+    parts = [known[known["date_id"] <= last - 3]] + [known[known["date_id"] == d].sort_values(["seconds_in_bucket", "stock_id"]) for d in (last - 2, last - 1)]
+    batch_models, _ = fit(pd.concat(parts, ignore_index=True))
+
+    # Predict every row of the last day with it, as the loop did one snapshot at a time
+    served = full[full["date_id"] == last].reset_index(drop=True)
+    live = features_for(served)
+    batch = pd.Series(np.mean([model.predict(live) for model in batch_models], axis=0), index=served.index)
+    if CENTER:
+        batch = f2.center(batch, served, WEIGHTS)
+    batch.index = served["row_id"].to_numpy()
+    submitted = pd.read_csv("submission.csv").set_index("row_id")["target"]
+    difference = (submitted.reindex(batch.index) - batch).abs()
+    print(f"day {last}: {len(batch):,} rows | largest difference between the loop's predictions and the batch fit's: {difference.max():.2e}")
+    assert difference.max() < 1e-6
+'''),
+    ]
+    position = [cell["id"] for cell in cells].index("result")
+    cells = cells[:position] + rehearsal + cells[position:]
+    retext("result", "## 5. Result", "## 6. Result")
 
 notebook = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                                          "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}

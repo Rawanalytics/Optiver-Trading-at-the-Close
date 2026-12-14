@@ -1,8 +1,9 @@
 """Run the research notebooks on Kaggle and bring the executed copies back.
 
 The training data (641 MB) and the machines are Kaggle's, so the notebooks are executed there. This tool packs
-`src/` and the chosen notebooks into one private Kaggle script, which unpacks them, executes each notebook
-with nbclient and saves the executed copies (with their outputs and figures) as its output files.
+`src/`, the chosen notebooks and the numbers earlier notebooks saved (`reports/results/`) into one private
+Kaggle script, which unpacks them, executes each notebook with nbclient and saves the executed copies (with
+their outputs and figures) as its output files.
 
 Usage, from the project root:
     python tools/kaggle_run.py push 01_data_and_features.ipynb 02_models_and_validation.ipynb
@@ -35,6 +36,7 @@ SMOKE_PATCHES = [
     ('train = pd.read_csv(f"{DATA}/train.csv")\n', 'train = pd.read_csv(f"{DATA}/train.csv")\ntrain = train[train["stock_id"] < 20]   # SMOKE RUN\n'),
     ("MAX_TREES, PATIENCE = 1500, 50", "MAX_TREES, PATIENCE = 40, 5   # SMOKE RUN"),
     ("train.sample(500_000, random_state=0)", "train.sample(50_000, random_state=0)"),
+    ('PARAMS2 = {**PARAMS, **MODEL["settings"]}\n', 'PARAMS2 = {**PARAMS, **MODEL["settings"]}\nMODEL["trees"] = min(MODEL["trees"], 40)   # SMOKE RUN\n'),
 ]
 # The software environment of the competition's own demo notebook (Python 3.10, LightGBM 3.3.2). The Kaggle
 # entry must run in it, so the research runs in it too
@@ -94,11 +96,13 @@ def work_folder(smoke=False, tag=""):
 
 
 def push(notebooks, smoke=False, tag=""):
-    """Pack `src/` and the notebooks into the runner script and start it on Kaggle."""
+    """Pack `src/`, the saved results and the notebooks into the runner script and start it on Kaggle."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
         for path in sorted((ROOT / "src").glob("*.py")):
             bundle.write(path, f"src/{path.name}")
+        for path in sorted((ROOT / "reports" / "results").glob("*.json")):     # a later notebook may read an earlier one's numbers
+            bundle.write(path, f"reports/results/{path.name}")
         for name in notebooks:
             text = (ROOT / "notebooks" / name).read_text(encoding="utf-8")
             if smoke:

@@ -4,6 +4,7 @@ Every run of version 2 on the competition's data, in order, including quick chec
 
 - **A quick check** runs a notebook on 20 of the 200 stocks with a limit of 40 trees. It finds coding errors in minutes. Its numbers mean nothing and are not reported.
 - **A full run** uses all 200 stocks.
+- **An entry run** is the entry notebook on Kaggle. It first runs on the three example days of the competition's API. When the entry is submitted, Kaggle runs it again on the hidden test data, and only the score comes back.
 - **Code tests on made-up data** are not listed, because they do not touch the competition's data.
 
 | Run | Started | Notebook | Kind | Outcome |
@@ -13,3 +14,4 @@ Every run of version 2 on the competition's data, in order, including quick chec
 | 3 | 2026-12-14 01:25 | 04 Walk-Forward Validation and Settings | Full run | 216.6 min. None of the 14 single changes of a setting passed the rule. A learning rate of 0.05 passed, and 0.02 passed against it. Kept: learning rate 0.02 with 1,674 trees, walk-forward error 6.1218 against 6.1266 for version 1's settings. |
 | 4 | 2026-12-14 01:25 | 05 Feature Groups | Full run | 77.2 min. Two of the five groups passed the rule with version 1's settings: price gaps and the day so far. Together they passed too: walk-forward error 6.1206 against 6.1266 for the 42 features alone. |
 | 5 | 2026-12-14 05:04 | 06 Settings and Features Together, Seeds and Centering | Quick check | Ran through in 11.6 min. The limit was 200 trees, because the learning rate is 0.02. |
+| 6 | 2026-12-14 05:04 | 09 Kaggle Entry, Version 2 (stage 1) | Entry run, example days | Ran through in 17.7 min. The features and one fit of 1,674 trees on all 481 days took 16.8 min. On day 480 the features built one snapshot at a time equal the training features (largest difference 0). |
