@@ -12,3 +12,4 @@ Every run of version 2 on the competition's data, in order, including quick chec
 | 2 | 2026-12-14 01:14 | 05 Feature Groups | Quick check | Ran through in 3.3 min. |
 | 3 | 2026-12-14 01:25 | 04 Walk-Forward Validation and Settings | Full run | 216.6 min. None of the 14 single changes of a setting passed the rule. A learning rate of 0.05 passed, and 0.02 passed against it. Kept: learning rate 0.02 with 1,674 trees, walk-forward error 6.1218 against 6.1266 for version 1's settings. |
 | 4 | 2026-12-14 01:25 | 05 Feature Groups | Full run | 77.2 min. Two of the five groups passed the rule with version 1's settings: price gaps and the day so far. Together they passed too: walk-forward error 6.1206 against 6.1266 for the 42 features alone. |
+| 5 | 2026-12-14 05:04 | 06 Settings and Features Together, Seeds and Centering | Quick check | Ran through in 11.6 min. The limit was 200 trees, because the learning rate is 0.02. |
