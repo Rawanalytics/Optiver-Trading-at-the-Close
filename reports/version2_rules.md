@@ -92,3 +92,7 @@ Every feature uses only the current snapshot or earlier snapshots of the same da
 ## Stopping
 
 Three stages, then the final check on days 440–480 and the write-up. There is no fourth stage, and no tuning after the final check or after a Kaggle score, whatever they show.
+
+## Notes Added Later
+
+**2026-12-14, 02:10 Pacific time.** Written while the first two full runs were on Kaggle and before any of their results had been seen. In stages 1 and 2 the page says that a combination is kept if "its error is lower than every single change's" (or "every single group's"). This means every single change that passed the rule, because those are the ones that could be kept in its place. The notebooks were written that way before the runs. The record of the stage says whether a change that did not pass had a lower error than the combination.

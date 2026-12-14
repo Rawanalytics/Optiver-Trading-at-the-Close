@@ -8,3 +8,5 @@ Every run of version 2 on the competition's data, in order, including quick chec
 
 | Run | Started | Notebook | Kind | Outcome |
 |---|---|---|---|---|
+| 1 | 2026-12-14 01:14 | 04 Walk-Forward Validation and Settings | Quick check | Ran through in 9.3 min. |
+| 2 | 2026-12-14 01:14 | 05 Feature Groups | Quick check | Ran through in 3.3 min. |
