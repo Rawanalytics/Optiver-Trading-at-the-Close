@@ -6,13 +6,20 @@ The competition accepts entries only as Kaggle notebooks. Kaggle runs the notebo
 Usage, from the project root:
     python tools/kaggle_entry.py push                 # upload and run on the example data (private notebook)
     python tools/kaggle_entry.py push --public        # the same, as a notebook that everyone can see
+    python tools/kaggle_entry.py push --rehearsal     # a dry run of an entry's refitting code (never submitted)
     python tools/kaggle_entry.py status
+    python tools/kaggle_entry.py fetch <folder>       # download the last run's log and output files
     python tools/kaggle_entry.py submit <version> "<message>"
     python tools/kaggle_entry.py scores               # the account's entries with their scores
 
 Without an option the entry is version 1's (notebooks/03_kaggle_entry.ipynb). With `--version2` every command
 works on the entry of version 2 instead (notebooks/*_kaggle_entry_version_2.ipynb), which is a separate
 notebook on Kaggle.
+
+`push --rehearsal` uploads a copy of the entry with `REHEARSAL = True`. An entry that fits its model again as
+test days arrive has this switch: the copy holds back the last three training days and meets them as new days
+on the example data, so the refitting code runs where we can read its output. The file in `notebooks/` is not
+changed, and the entry that is submitted is a later push without the option.
 
 Needs the Kaggle command-line tool, logged in with `kaggle auth login`.
 """
@@ -49,12 +56,17 @@ def kernel_id():
     raise SystemExit("Not logged in to Kaggle: run `kaggle auth login` first.")
 
 
-def push(public=False):
+def push(public=False, rehearsal=False):
     """Upload the entry notebook to Kaggle and start its run on the example data. The notebook is private
-    unless `public` is set."""
+    unless `public` is set. With `rehearsal` the uploaded copy has `REHEARSAL = True`."""
     WORK.mkdir(parents=True, exist_ok=True)
     (notebook,) = (ROOT / "notebooks").glob(NOTEBOOK)        # exactly one file has this name
     shutil.copyfile(notebook, WORK / "entry.ipynb")
+    if rehearsal:
+        text = (WORK / "entry.ipynb").read_text(encoding="utf-8")
+        line = json.dumps("REHEARSAL = False\n")              # the line as the notebook file stores it
+        assert text.count(line) == 1, "this entry has no rehearsal switch"
+        (WORK / "entry.ipynb").write_text(text.replace(line, json.dumps("REHEARSAL = True\n")), encoding="utf-8")
     settings = {
         "id": kernel_id(), "title": TITLE, "code_file": "entry.ipynb", "language": "python",
         "kernel_type": "notebook", "is_private": "false" if public else "true",
@@ -69,9 +81,12 @@ def push(public=False):
 if __name__ == "__main__":
     command = sys.argv[1]
     if command == "push":
-        push(public="--public" in sys.argv[2:])
+        assert not ("--public" in sys.argv[2:] and "--rehearsal" in sys.argv[2:]), "a rehearsal is never public"
+        push(public="--public" in sys.argv[2:], rehearsal="--rehearsal" in sys.argv[2:])
     elif command == "status":
         print(kaggle("kernels", "status", kernel_id()).split('"')[-2])
+    elif command == "fetch":
+        print(kaggle("kernels", "output", kernel_id(), "-p", sys.argv[2]))
     elif command == "submit":
         print(kaggle("competitions", "submit", COMPETITION, "-k", kernel_id(), "-f", "submission.csv", "-v", sys.argv[2], "-m", sys.argv[3]))
     elif command == "scores":
