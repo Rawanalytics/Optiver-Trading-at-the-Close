@@ -1,6 +1,6 @@
 # Version 2: Record of Runs
 
-Every run of version 2 on the competition's data, in the order in which the runs started, including quick checks and failed runs. A row is written when its run has ended, so a long run can appear in the file after a shorter one that started later. The rules are in `version2_rules.md`. The runs are on Kaggle's machines. Times are Pacific time.
+Every run of version 2 on the competition's data, in the order in which the runs started, including quick checks and failed runs. A row is written when its run has ended, so a long run can appear in the file after a shorter one that started later. The rules are in `version2_rules.md`. The runs are on Kaggle's machines. Times are Pacific time. The rules page was committed at 01:14:28 on 2026-12-14, and by Kaggle's record of the two notebooks runs 1 and 2 started at 01:14:37 and 01:14:41.
 
 - **A quick check** runs a notebook on 20 of the 200 stocks with a limit of 40 trees. It finds coding errors in minutes. Its numbers mean nothing and are not reported.
 - **A full run** uses all 200 stocks.
