@@ -18,6 +18,10 @@ FIGURES = {
     ("01_data_and_features.ipynb", "features-code"): "01_feature_rank_correlations.png",
     ("02_models_and_validation.ipynb", "final-code"): "02_gain_by_day.png",
     ("02_models_and_validation.ipynb", "alpha-code"): "02_alpha_checks.png",
+    ("04_walk_forward_and_settings.ipynb", "summary-code"): "04_stage1_gains.png",
+    ("05_feature_groups.ipynb", "weights-code"): "05_index_weights.png",
+    ("05_feature_groups.ipynb", "summary-code"): "05_stage2_gains.png",
+    ("06_together_seeds_and_centering.ipynb", "summary-code"): "06_stage3_gains.png",
 }
 
 
