@@ -23,6 +23,8 @@ FIGURES = {
     ("05_feature_groups.ipynb", "summary-code"): "05_stage2_gains.png",
     ("06_together_seeds_and_centering.ipynb", "summary-code"): "06_stage3_gains.png",
     ("07_refitting.ipynb", "age-code"): "07_refit_by_block.png",
+    ("08_final_check.ipynb", "score-code"): "08_gain_by_day.png",
+    ("08_final_check.ipynb", "alpha-code"): "08_prediction_buckets.png",
 }
 
 
