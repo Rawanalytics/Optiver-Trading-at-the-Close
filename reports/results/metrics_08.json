@@ -1,0 +1,134 @@
+{
+ "scores": {
+  "zero": {
+   "MAE": 5.9094716569,
+   "below zero %": 0.0
+  },
+  "version 1 as reported (fit on days 0-399)": {
+   "MAE": 5.7969610502,
+   "below zero %": 1.9039029751
+  },
+  "version 1, fit on days 0-439": {
+   "MAE": 5.7898459059,
+   "below zero %": 2.0243053524
+  },
+  "version 2": {
+   "MAE": 5.7732273154,
+   "below zero %": 2.305524917
+  }
+ },
+ "days_below_zero": {
+  "version 1 as reported (fit on days 0-399)": 41,
+  "version 1, fit on days 0-439": 41,
+  "version 2": 41
+ },
+ "gain": 0.01661859046112557,
+ "days_better": 40,
+ "days": 41,
+ "daily_gain_low": -0.004578437971558991,
+ "daily_gain_high": 0.08317801397126523,
+ "model": {
+  "settings": {
+   "learning_rate": 0.02
+  },
+  "groups": [
+   "price gaps",
+   "the day so far"
+  ],
+  "trees": 1615,
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "center": true,
+  "refit every": null
+ },
+ "minutes": 62.52440277735392,
+ "alpha": {
+  "version 1": {
+   "mean IC": 0.1841337717,
+   "snapshots with a positive IC %": 98.0044345898,
+   "standard deviation of the daily IC": 0.0186901722,
+   "days with a positive IC": 41.0,
+   "bottom bucket (bps)": -3.0962801418,
+   "top bucket (bps)": 2.589204081,
+   "top minus bottom bucket (bps)": 5.6854842228,
+   "buckets out of order": 0.0
+  },
+  "version 2": {
+   "mean IC": 0.1920090142,
+   "snapshots with a positive IC %": 98.2261640798,
+   "standard deviation of the daily IC": 0.0201442084,
+   "days with a positive IC": 41.0,
+   "bottom bucket (bps)": -3.2341666058,
+   "top bucket (bps)": 2.710829632,
+   "top minus bottom bucket (bps)": 5.9449962378,
+   "buckets out of order": 0.0
+  }
+ },
+ "spread_table": {
+  "version 1": {
+   "top 100% by size of prediction": {
+    "rows": 451000.0,
+    "mean abs prediction": 1.1175725602,
+    "captured move": 1.0777873135,
+    "half spread": 2.5255966187,
+    "captured minus half spread": -1.4478093052
+   },
+   "top 50% by size of prediction": {
+    "rows": 225500.0,
+    "mean abs prediction": 1.8939043236,
+    "captured move": 1.8245691156,
+    "half spread": 3.1691248417,
+    "captured minus half spread": -1.3445557261
+   },
+   "top 10% by size of prediction": {
+    "rows": 45100.0,
+    "mean abs prediction": 4.0229750498,
+    "captured move": 3.9436014283,
+    "half spread": 5.1929655075,
+    "captured minus half spread": -1.2493640792
+   },
+   "top 1% by size of prediction": {
+    "rows": 4510.0,
+    "mean abs prediction": 8.2598232996,
+    "captured move": 8.4419185765,
+    "half spread": 10.0968494415,
+    "captured minus half spread": -1.654930865
+   }
+  },
+  "version 2": {
+   "top 100% by size of prediction": {
+    "rows": 451000.0,
+    "mean abs prediction": 1.1142085679,
+    "captured move": 1.1430103819,
+    "half spread": 2.5255966187,
+    "captured minus half spread": -1.3825862367
+   },
+   "top 50% by size of prediction": {
+    "rows": 225500.0,
+    "mean abs prediction": 1.8908651891,
+    "captured move": 1.9298209984,
+    "half spread": 3.1804623604,
+    "captured minus half spread": -1.250641362
+   },
+   "top 10% by size of prediction": {
+    "rows": 45100.0,
+    "mean abs prediction": 4.0321950856,
+    "captured move": 4.1323059132,
+    "half spread": 5.1488614082,
+    "captured minus half spread": -1.0165554951
+   },
+   "top 1% by size of prediction": {
+    "rows": 4510.0,
+    "mean abs prediction": 8.3675192219,
+    "captured move": 8.7320545598,
+    "half spread": 9.787856102,
+    "captured minus half spread": -1.0558015422
+   }
+  }
+ }
+}
