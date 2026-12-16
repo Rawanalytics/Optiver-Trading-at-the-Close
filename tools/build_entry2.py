@@ -1,6 +1,6 @@
 """Create the Kaggle entry notebook of version 2 from what the walk-forward validation fixed.
 
-A Kaggle entry is one notebook, and we keep it self-contained: the project's modules in `src/` are copied into
+A Kaggle entry is one notebook, and I keep it self-contained: the project's modules in `src/` are copied into
 it word for word (the notebook writes them to files and imports them). What an entry uses is read from
 `reports/version2_entries.json`, which holds one record per entry: the settings changed from version 1, the
 feature groups, the number of trees, the seeds, whether the predictions are centered, and after how many new
@@ -119,7 +119,7 @@ CENTER = {bool(entry["center"])!r}
 md("modules-explainer", """
 ## 1. The Project's Code
 
-A Kaggle entry is a single notebook, and we keep it self-contained instead of attaching the project's `src/` folder as a dataset. The cell below holds three of its modules word for word, writes them to files and imports them: the features of version 1 (`features.py`), the feature groups of version 2 (`features2.py`) and the fitting code of the walk-forward validation (`walkforward.py`). Nothing in them is changed for the entry.
+A Kaggle entry is a single notebook, and I keep it self-contained instead of attaching the project's `src/` folder as a dataset. The cell below holds three of its modules word for word, writes them to files and imports them: the features of version 1 (`features.py`), the feature groups of version 2 (`features2.py`) and the fitting code of the walk-forward validation (`walkforward.py`). Nothing in them is changed for the entry.
 """),
 code("modules-code", module_cell),
 md("fit-explainer", """

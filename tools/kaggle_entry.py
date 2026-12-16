@@ -18,7 +18,7 @@ notebook on Kaggle.
 
 `push --rehearsal` uploads a copy of the entry with `REHEARSAL = True`. An entry that fits its model again as
 test days arrive has this switch: the copy holds back the last three training days and meets them as new days
-on the example data, so the refitting code runs where we can read its output. The file in `notebooks/` is not
+on the example data, so the refitting code runs where I can read its output. The file in `notebooks/` is not
 changed, and the entry that is submitted is a later push without the option.
 
 Needs the Kaggle command-line tool, logged in with `kaggle auth login`.

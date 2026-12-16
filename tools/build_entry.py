@@ -1,6 +1,6 @@
 """Create notebooks/03_kaggle_entry.ipynb: the notebook that is submitted to the competition.
 
-A Kaggle entry is one notebook, and we keep it self-contained: the feature code of `src/features.py` is copied
+A Kaggle entry is one notebook, and I keep it self-contained: the feature code of `src/features.py` is copied
 into it word for word (the notebook writes it to a file and imports it). The number of trees comes from notebook 02.
 Usage, from the project root:  python tools/build_entry.py <number of trees>
 """
@@ -63,7 +63,7 @@ TREES = __TREES__
 md("features-explainer", r"""
 ## 1. The Feature Code
 
-A Kaggle entry is a single notebook, and we keep it self-contained instead of attaching the project's `src/` folder as a dataset. The cell below holds `src/features.py` word for word, writes it to a file and imports it. Nothing in it is changed for the entry.
+A Kaggle entry is a single notebook, and I keep it self-contained instead of attaching the project's `src/` folder as a dataset. The cell below holds `src/features.py` word for word, writes it to a file and imports it. Nothing in it is changed for the entry.
 """),
 code("features-code", "# src/features.py, copied word for word - edit it there, not here\nFEATURES_PY = r'''" + features_py + "'''\n\nwith open(\"features.py\", \"w\") as f:\n    f.write(FEATURES_PY)\nimport features as ft\nprint(len(ft.FEATURES), \"features\")"),
 md("fit-explainer", r"""
