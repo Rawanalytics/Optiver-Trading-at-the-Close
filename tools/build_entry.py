@@ -31,7 +31,7 @@ def code(cell_id, text):
 
 cells = [
 md("intro", r"""
-# 03 — Kaggle Entry
+# 03 - Kaggle Entry
 
 **Sample:** all 481 training days to fit the model; Kaggle's hidden test data, which comes after day 480, to score it.
 
@@ -69,7 +69,7 @@ code("features-code", "# src/features.py, copied word for word - edit it there, 
 md("fit-explainer", r"""
 ## 2. Fit on All Training Days
 
-The model is fit once on all 481 days. Notebook 02 chose the number of trees with days 400–439 held out; here those days and days 440–480 are training data too, because the test that counts now is Kaggle's.
+The model is fit once on all 481 days. Notebook 02 chose the number of trees with days 400-439 held out; here those days and days 440-480 are training data too, because the test that counts now is Kaggle's.
 """),
 code("fit-code", r'''
 # The whole training file, without the rows that have no target

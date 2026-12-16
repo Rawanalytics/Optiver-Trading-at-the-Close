@@ -46,7 +46,7 @@ def described():
     """One sentence per thing in which this entry differs from the entry of version 1 (notebook 03)."""
     lines = []
     if entry["settings"]:
-        changed = ", ".join(f"`{name}` {PARAMS[name]} → {value}" for name, value in entry["settings"].items())
+        changed = ", ".join(f"`{name}` from {PARAMS[name]} to {value}" for name, value in entry["settings"].items())
         lines.append(f"- **Settings:** {changed}. The other settings are version 1's.")
     else:
         lines.append("- **Settings:** version 1's.")
@@ -81,7 +81,7 @@ module_cell = ("# The project's modules, copied word for word - edit them in src
 
 cells = [
 md("intro", f"""
-# {number} — Kaggle Entry, Version 2
+# {number} - Kaggle Entry, Version 2
 
 **Sample:** all 481 training days to fit the model; Kaggle's hidden test data, which comes after day 480, to score it.
 
@@ -125,7 +125,7 @@ code("modules-code", module_cell),
 md("fit-explainer", """
 ## 2. Fit on All Training Days
 
-The model is fit on all 481 days with the fixed number of trees. Where the index weights are used, they are estimated from all 481 days too. In the research notebooks they came from days 0–239 only, to keep the validation days unseen; here every training day is training data, because the test that counts now is Kaggle's.
+The model is fit on all 481 days with the fixed number of trees. Where the index weights are used, they are estimated from all 481 days too. In the research notebooks they came from days 0-239 only, to keep the validation days unseen; here every training day is training data, because the test that counts now is Kaggle's.
 """),
 code("fit-code", r'''
 # The whole training file, without the rows that have no target

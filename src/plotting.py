@@ -10,7 +10,7 @@ Usage in a notebook setup cell:
 
 import matplotlib.pyplot as plt
 
-# One color per kind of series, reused across notebooks so a reader can recognise a series by color alone.
+# One color per kind of series, reused across notebooks so a reader can recognize a series by color alone.
 # Plain matplotlib defaults only
 COLORS = {
     "target": "tab:blue",        # the realized move (the target) and anything measured on it
